@@ -1,0 +1,7 @@
+server.port: 8082
+spring:
+  application.name: product-service
+  datasource: { url: "${DB_URL:jdbc:postgresql://localhost:5433/product_db}", username: "${DB_USER:yazidsphere}", password: "${DB_PASSWORD:yazidsphere}" }
+  jpa: { open-in-view: false, hibernate.ddl-auto: validate }
+  flyway.enabled: true
+management.endpoints.web.exposure.include: health,info,prometheus

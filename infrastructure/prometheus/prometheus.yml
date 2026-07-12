@@ -1,0 +1,5 @@
+global: { scrape_interval: 15s }
+scrape_configs:
+  - job_name: yazidsphere
+    metrics_path: /actuator/prometheus
+    static_configs: [{ targets: ["gateway:8080","product:8082","order:8085","payment:8086"] }]
