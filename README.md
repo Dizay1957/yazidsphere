@@ -1,8 +1,20 @@
 # YazidSphere
 
-YazidSphere is a production-style Java 21 commerce platform built as independently deployable Spring Boot services. It pairs an editorial, responsive storefront with an API gateway, product catalogue, cart, inventory, order, mock payment, customer, and notification boundaries.
+YazidSphere is a portfolio-grade Java 21 microservices commerce demo with a polished editorial storefront, Spring Cloud Gateway, Docker Compose infrastructure, a PostgreSQL-backed product catalogue, and a safe mock checkout flow.
 
-The storefront is served by the gateway and includes product imagery, filtering, product detail modals, cart persistence, checkout confirmation, shipping/returns, product care, contact, and responsive mobile layouts.
+The project is intentionally honest about what is implemented today versus what is provisioned for the next production-hardening phase. Kafka, Redis, Keycloak, MailHog, Prometheus, and Grafana are included in the local stack, while Kafka consumers, Redis caching, and enforced Keycloak authorization are documented as planned extensions.
+
+## What works today
+
+- Responsive storefront served by the gateway at `http://localhost:8088`
+- Product catalogue API backed by PostgreSQL and Flyway seed data
+- Product imagery, filtering, product modal, local cart, and checkout confirmation
+- Gateway routing to service boundaries with correlation IDs
+- Mock order/payment path that returns confirmed demo orders
+- Actuator health endpoints for every service
+- Gateway system-health summary at `/api/system/health`
+- Docker Compose stack for services and supporting infrastructure
+- GitHub Actions CI for Maven build, JavaScript syntax checking, and Docker image smoke builds
 
 ## Quick start
 
@@ -11,77 +23,93 @@ mvn -DskipTests package
 docker compose up -d --build
 ```
 
-Open the storefront at **http://localhost:8088**.
+Open:
 
-Port 8088 is used on the host to avoid common conflicts with locally installed web servers; the gateway still listens on port 8080 inside Docker. Keycloak is at http://localhost:8090, MailHog at http://localhost:8025, Prometheus at http://localhost:9090, and Grafana at http://localhost:3000.
+- Storefront: http://localhost:8088
+- Gateway health: http://localhost:8088/actuator/health
+- System health summary: http://localhost:8088/api/system/health
+- Keycloak dev console: http://localhost:8090
+- MailHog: http://localhost:8025
+- Prometheus: http://localhost:9090
+- Grafana: http://localhost:3000
 
-## Smoke test
+## Smoke tests
 
 ```powershell
-Invoke-WebRequest http://localhost:8088/actuator/health
 Invoke-WebRequest http://localhost:8088/
+Invoke-WebRequest http://localhost:8088/actuator/health
+Invoke-WebRequest http://localhost:8088/api/system/health
 Invoke-WebRequest http://localhost:8088/api/v1/products?size=100
 Invoke-WebRequest http://localhost:8088/images/products/arc-table-lamp.png
 ```
 
-Checkout is intentionally safe and uses a mock order/payment flow. Use the storefront "Secure checkout" button after adding a product to the bag. Successful orders return a generated order number and `CONFIRMED` status.
+Checkout is a safe demo flow. Add a product to the bag, click **Secure checkout**, and the order service should return a generated order number with `CONFIRMED` status.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  Web[Editorial storefront] --> Gateway[API Gateway]
-  Gateway --> Customer
-  Gateway --> Product[(Product service)]
-  Gateway --> Cart
-  Gateway --> Order
-  Gateway --> Inventory
-  Gateway --> Payment
-  Product --> PDB[(Product PostgreSQL)]
-  Order -. domain events .-> Kafka
-  Kafka -.-> Inventory
-  Kafka -.-> Payment
-  Kafka -.-> Notification
+  Browser[Editorial storefront] --> Gateway[API Gateway]
+  Gateway --> Product[Product service]
+  Gateway --> Order[Order service]
+  Gateway --> Payment[Payment service]
+  Gateway --> Customer[Customer service]
+  Gateway --> Cart[Cart service]
+  Gateway --> Inventory[Inventory service]
+  Gateway --> Notification[Notification service]
+  Product --> ProductDb[(Product PostgreSQL)]
+  Gateway --> Health[System health summary]
+  Kafka[(Kafka)] -. provisioned .- Order
+  Redis[(Redis)] -. provisioned .- Cart
+  Keycloak[(Keycloak)] -. provisioned .- Gateway
 ```
 
-The shared `common-events` module contains only transport contracts. Business services do not share persistence models. Important workflow messages use a versioned envelope with event, correlation, causation, producer, and timestamp metadata.
+## Services
 
-## Services and ports
-
-| Component | Port | Purpose |
+| Component | Host port | Purpose |
 |---|---:|---|
-| API Gateway + storefront | 8088 | Public entry point and correlation IDs (container port 8080) |
-| Customer | 8081 | Profiles boundary |
-| Product | 8082 | PostgreSQL-backed seeded catalogue |
-| Cart | 8083 | Active cart boundary |
-| Inventory | 8084 | Stock boundary |
-| Order | 8085 | Checkout and order history |
-| Payment | 8086 | Safe mock tokens (`tok_success`, `tok_failure`, `tok_timeout`) |
-| Notification | 8087 | Notification boundary |
+| API Gateway + storefront | 8088 | Public entry point, static storefront, routing, correlation IDs |
+| Customer service | 8081 | Customer boundary shell and health |
+| Product service | 8082 | PostgreSQL-backed catalogue |
+| Cart service | 8083 | Cart boundary shell and health |
+| Inventory service | 8084 | Inventory boundary shell and health |
+| Order service | 8085 | In-memory demo checkout/order creation |
+| Payment service | 8086 | Safe mock payment tokens |
+| Notification service | 8087 | Notification boundary shell and health |
 
-## Storefront features
+## Repository layout
 
-- Responsive editorial homepage
-- Product catalogue with images and category filtering
-- Product details modal
-- Persistent cart in `localStorage`
-- Secure-checkout simulation through the order service
-- Order confirmation panel
-- Shipping & returns, product care, contact, and story sections
+```text
+api-gateway/          Spring Cloud Gateway + static storefront
+product-service/      Catalogue API, JPA entity, repository, Flyway data
+order-service/        Demo checkout endpoint
+payment-service/      Mock payment endpoint
+common-events/        Shared event contract records
+docs/                 Architecture, local development, testing, security notes
+infrastructure/       Prometheus configuration
+docker-compose.yml    Local distributed stack
+```
 
-## Local development
+## Current limitations
 
-Run PostgreSQL from Compose, then start a service with `mvn -pl product-service spring-boot:run`. Actuator health is available at `/actuator/health`. Product schema and realistic seed data are managed by Flyway.
+This is a strong runnable baseline, not a finished enterprise platform. The current code does not yet implement Kafka producers/consumers, transactional outbox, Redis-backed carts, Keycloak route enforcement, service databases for every boundary, OpenAPI/Swagger pages, or Testcontainers integration suites. Those are documented in `docs/audit.md` as the next implementation phase.
 
-The product database uses the Compose volume `product-data-v2`. If you previously ran an older version and see PostgreSQL credential errors, recreate the stack with:
+## Useful docs
+
+- `docs/audit.md` — honest implementation audit and next priorities
+- `docs/architecture.md` — current architecture and planned extensions
+- `docs/local-development.md` — day-to-day local workflow
+- `docs/testing.md` — verification checklist
+- `docs/security.md` — current security posture and production notes
+- `docs/github-setup.md` — repository and CI notes
+
+## Development note
+
+The product database uses the Compose volume `product-data-v2`. If you previously ran an older stack and see PostgreSQL credential errors, recreate the containers:
 
 ```bash
 docker compose down
 docker compose up -d --build
 ```
 
-## Current limitations
-
-The repository establishes a runnable distributed baseline and complete storefront checkout experience. Inventory, customer, cart, and notification currently expose their application/health boundary. Kafka consumers, transactional outboxes, Keycloak authorization policies, Redis persistence, full database ownership for every service, and Testcontainers suites are documented as the next implementation phase rather than represented as completed.
-
-Never use the Compose development credentials in production. Replace them through environment variables and terminate TLS at the ingress.
+Never use the Compose development credentials in production.

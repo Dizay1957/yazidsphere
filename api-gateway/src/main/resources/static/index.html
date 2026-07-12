@@ -15,7 +15,7 @@
   <header id="header" class="site-header">
     <a class="logo" href="#top" aria-label="YazidSphere home">YAZID<span>SPHERE</span></a>
     <nav class="desktop-nav" aria-label="Primary navigation">
-      <a class="active" href="#shop">Shop</a><a href="#categories">Collections</a><a href="#story">Our story</a><a href="#contact">Contact</a>
+      <a class="active" href="#shop">Shop</a><a href="#categories">Collections</a><a href="#story">Our story</a><a href="#system">System</a><a href="#contact">Contact</a>
     </nav>
     <div class="header-actions">
       <button class="icon-button search-trigger" type="button" onclick="openSearch()" aria-label="Search products"><span aria-hidden="true">⌕</span><span>Search</span></button>
@@ -25,7 +25,7 @@
   </header>
 
   <div id="mobileMenu" class="mobile-menu" aria-hidden="true">
-    <nav aria-label="Mobile navigation"><a href="#shop" onclick="closeMenu()">Shop</a><a href="#categories" onclick="closeMenu()">Collections</a><a href="#story" onclick="closeMenu()">Our story</a><a href="#contact" onclick="closeMenu()">Contact</a></nav>
+    <nav aria-label="Mobile navigation"><a href="#shop" onclick="closeMenu()">Shop</a><a href="#categories" onclick="closeMenu()">Collections</a><a href="#story" onclick="closeMenu()">Our story</a><a href="#system" onclick="closeMenu()">System</a><a href="#contact" onclick="closeMenu()">Contact</a></nav>
     <button onclick="closeMenu();openCart()">View your bag <span>→</span></button>
   </div>
 
@@ -80,10 +80,16 @@
       <article id="care" class="observe"><p class="eyebrow">Product care</p><h2>Keep each object beautiful.</h2><p>Wipe home objects with a soft dry cloth, avoid harsh cleaners, and store tech accessories away from humidity. Each product page includes material notes so daily care stays easy.</p><ul><li>Ceramics: hand wash when possible</li><li>Textiles: spot clean with mild soap</li><li>Electronics: charge with certified cables</li></ul></article>
     </section>
 
+    <section class="system-panel observe" id="system">
+      <div class="system-copy"><p class="eyebrow">Platform status</p><h2>Services, visible at a glance.</h2><p>YazidSphere checks the microservice health endpoints through the gateway so the demo can show what is truly running.</p></div>
+      <div class="system-controls"><button class="arrow-link" type="button" onclick="loadSystemHealth()">Refresh health <span>→</span></button><small id="systemCheckedAt">Waiting for first check…</small></div>
+      <div id="systemHealth" class="system-grid" aria-live="polite"><article class="system-card pending"><b>Checking services…</b><p>Gateway health summary is loading.</p></article></div>
+    </section>
+
     <section class="newsletter observe" id="contact"><div><p class="eyebrow">Contact YazidSphere</p><h2>We are here for orders, care, and sourcing.</h2><p class="contact-copy">Need help choosing a piece or fixing an order? Send a note and the YazidSphere team will reply with clear next steps.</p></div><form id="newsletterForm"><label for="email">Email address</label><div><input id="email" type="email" placeholder="you@example.com" required autocomplete="email"><button type="submit">Contact us <span>→</span></button></div><small>No noise. A considered note, occasionally.</small></form></section>
   </main>
 
-  <footer><div class="footer-top"><div class="footer-brand"><a class="logo" href="#top">YAZID<span>SPHERE</span></a><p>Purposeful things for thoughtful living.</p></div><div><b>Shop</b><a href="#shop" data-footer-filter="all">All products</a><a href="#shop" data-footer-filter="Home">Home</a><a href="#shop" data-footer-filter="Lifestyle">Lifestyle</a><a href="#shop" data-footer-filter="Tech">Tech</a></div><div><b>Company</b><a href="#story">Our story</a><a href="#contact">Contact</a></div><div><b>Help</b><a href="#shipping">Shipping &amp; returns</a><a href="#care">Product care</a></div></div><div class="footer-bottom"><small>© <span id="year"></span> YazidSphere</small><span>Morocco · Worldwide</span></div></footer>
+  <footer><div class="footer-top"><div class="footer-brand"><a class="logo" href="#top">YAZID<span>SPHERE</span></a><p>Purposeful things for thoughtful living.</p></div><div><b>Shop</b><a href="#shop" data-footer-filter="all">All products</a><a href="#shop" data-footer-filter="Home">Home</a><a href="#shop" data-footer-filter="Lifestyle">Lifestyle</a><a href="#shop" data-footer-filter="Tech">Tech</a></div><div><b>Company</b><a href="#story">Our story</a><a href="#system">System status</a><a href="#contact">Contact</a></div><div><b>Help</b><a href="#shipping">Shipping &amp; returns</a><a href="#care">Product care</a></div></div><div class="footer-bottom"><small>© <span id="year"></span> YazidSphere</small><span>Morocco · Worldwide</span></div></footer>
 
   <div id="overlay" class="overlay" onclick="closeOverlays()"></div>
   <aside id="cartDrawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="cartTitle" aria-hidden="true">
@@ -97,5 +103,5 @@
   <section id="productModal" class="product-modal" role="dialog" aria-modal="true" aria-labelledby="modalName" aria-hidden="true"><button class="close-button modal-close" onclick="closeProduct()" aria-label="Close product details">×</button><div id="modalImage" class="modal-image"></div><div class="modal-details"><nav aria-label="Breadcrumb"><a href="#shop" onclick="closeProduct()">Collection</a><span>/</span><span id="modalCategory"></span></nav><p class="eyebrow" id="modalSku"></p><h2 id="modalName"></h2><p class="modal-price" id="modalPrice"></p><p class="stock"><i></i> In stock and ready to send</p><p id="modalDescription" class="modal-description"></p><div class="purchase-row"><div class="quantity"><button onclick="changeModalQuantity(-1)" aria-label="Decrease quantity">−</button><span id="modalQuantity">1</span><button onclick="changeModalQuantity(1)" aria-label="Increase quantity">+</button></div><button id="modalAdd" class="primary">Add to bag <span>→</span></button></div><div class="service-notes" id="service"><p><b>Complimentary delivery</b><span>On orders over $150</span></p><p><b>Considered returns</b><span>Within 30 days</span></p></div></div></section>
   <section id="orderPanel" class="order-panel" role="dialog" aria-modal="true" aria-labelledby="orderTitle" aria-hidden="true"><button class="close-button modal-close" onclick="closeOrderPanel()" aria-label="Close order confirmation">×</button><div><p class="eyebrow">Order confirmed</p><h2 id="orderTitle">Your order is in motion.</h2><p id="orderMessage">Thank you for shopping YazidSphere.</p><div id="orderSummary" class="order-summary"></div><button class="primary" onclick="closeOrderPanel()">Continue shopping <span>→</span></button></div></section>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="/app.js?v=checkout-20260712"></script>
+  <script src="/app.js?v=github-ready-20260712"></script>
 </body></html>
